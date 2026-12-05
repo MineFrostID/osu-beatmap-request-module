@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>osu! Request Bot</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+    <script src="/static/js/index.js" defer></script>
+  </head>
+
+  <body class="dashboard-page">
+    <svg
+      class="icon-definitions"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <symbol id="icon-star-rating" viewBox="0 0 24 24">
+        <path d="m12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3L12 17.4l-5.6 3 1.1-6.3-4.6-4.5 6.3-.9L12 3z" />
+      </symbol>
+      <symbol id="icon-length" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="icon-bpm" viewBox="0 0 24 24">
+        <path d="M3 12h3l2-6 4 12 3-8 2 2h4" />
+      </symbol>
+      <symbol id="icon-cs" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 2v3m10 7h-3m-7 10v-3M2 12h3" />
+      </symbol>
+      <symbol id="icon-hp" viewBox="0 0 24 24">
+        <path d="M20.8 8.7c0 4.5-8.8 10-8.8 10s-8.8-5.5-8.8-10a4.7 4.7 0 0 1 8.8-2.2 4.7 4.7 0 0 1 8.8 2.2Z" />
+      </symbol>
+      <symbol id="icon-od" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+        <circle cx="12" cy="12" r="3" />
+        <path d="m16 8 4-4" />
+      </symbol>
+      <symbol id="icon-ar" viewBox="0 0 24 24">
+        <path d="M4.5 18a9 9 0 1 1 15 0M12 13l4-4M7 18h10" />
+      </symbol>
+    </svg>
+
+    <main class="page-shell">
+      <section class="panel">
+        <header class="page-header">
+          <h1>Beatmap Request Module</h1>
+        </header>
+
+        <div class="content">
+          <h2>Dashboard</h2>
+          <h3 class="welcome">
+            Welcome, <span id="usernameLogin"></span>
+          </h3>
+
+          <p class="description">
+            You are successfully logged in and the request module is ready.
+          </p>
+
+          <p class="status">✔ Connected to osu! account</p>
+        </div>
+
+        <section class="history-section" aria-labelledby="history-heading">
+          <div class="history-header">
+            <h2 id="history-heading">Request history</h2>
+            <span class="history-count" id="history-count">
+              <%= history.length %> <%= history.length === 1 ? "request" : "requests" %>
+            </span>
+          </div>
+
+          <div class="history-controls">
+            <label class="history-filter" for="history-filter">
+              <span>Filter</span>
+              <select id="history-filter">
+                <option value="all">All</option>
+                <option value="last-24-hours">Last 24 hours</option>
+              </select>
+            </label>
+            <nav
+              class="history-pagination"
+              id="history-pagination"
+              aria-label="Request history pagination"
+              hidden
+            >
+              <button
+                class="history-page-button"
+                id="history-previous"
+                type="button"
+                aria-label="Previous page"
+              >
+                Previous
+              </button>
+              <span
+                class="history-page-indicator"
+                id="history-page-indicator"
+                aria-live="polite"
+              ></span>
+              <button
+                class="history-page-button"
+                id="history-next"
+                type="button"
+                aria-label="Next page"
+              >
+                Next
+              </button>
+            </nav>
+          </div>
+
+          <p
+            class="history-empty <%= history.length === 0 ? '' : 'hidden' %>"
+            id="history-empty"
+          >
+            No requests yet. Your requested beatmaps will appear here.
+          </p>
+          <div class="history-grid" id="history-grid">
+            <% history.forEach((request) => { %>
+            <a
+              class="history-card"
+              href="<%= request.url %>"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open <%= request.title %> by <%= request.artist %> on osu!"
+            >
+              <div class="history-card-image">
+                <% if (request.coverImage) { %>
+                <img
+                  class="history-cover"
+                  src="<%= request.coverImage %>"
+                  alt=""
+                  loading="lazy"
+                />
+                <% } %>
+              </div>
+              <div class="history-card-content">
+                <div class="history-card-top">
+                  <time datetime="<%= request.requestedAt %>">
+                    <%= request.displayDateTime %>
+                  </time>
+                  <span class="history-mods"><%= request.mods %></span>
+                </div>
+                <div class="history-card-details">
+                  <h3 class="history-title"><%= request.title %></h3>
+                  <p class="history-artist"><%= request.artist %></p>
+                  <div class="history-credits">
+                    <p class="history-meta">
+                      <span class="history-meta-label">Mapper:</span>
+                      <%= request.mapper %>
+                    </p>
+                    <p class="history-meta">
+                      <span class="history-meta-label">Requested by:</span>
+                      <%= request.requester %>
+                    </p>
+                  </div>
+                </div>
+                <div class="history-stats" aria-label="Beatmap statistics">
+                  <div
+                    class="history-stat"
+                    role="img"
+                    aria-label="Star rating: <%= request.displayDifficultyRating %>"
+                    data-tooltip="Star rating (SR)"
+                  >
+                    <svg
+                      class="history-stat-icon"
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                    >
+                      <use href="#icon-star-rating"></use>
+                    </svg>
+                    <strong class="history-stat-value"><%= request.displayDifficultyRating %></strong>
+                  </div>
+                  <div
+                    class="history-stat"
+                    role="img"
+                    aria-label="Length: <%= request.displayLength %>"
+                    data-tooltip="Length"
+                  >
+                    <svg
+                      class="history-stat-icon"
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                    >
+                      <use href="#icon-length"></use>
+                    </svg>
+                    <strong class="history-stat-value"><%= request.displayLength %></strong>
+                  </div>
+                  <div
+                    class="history-stat"
+                    role="img"
+                    aria-label="BPM: <%= request.displayBpm %>"
+                    data-tooltip="Beats per minute (BPM)"
+                  >
+                    <svg
+                      class="history-stat-icon"
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                    >
+                      <use href="#icon-bpm"></use>
+                    </svg>
+                    <strong class="history-stat-value"><%= request.displayBpm %></strong>
+                  </div>
+                  <div
+                    class="history-stat"
+                    role="img"
+                    aria-label="CS: <%= request.displayCs %>"
+                    data-tooltip="Circle size (CS)"
+                  >
+                    <svg
+                      class="history-stat-icon"
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                    >
+                      <use href="#icon-cs"></use>
+                    </svg>
+                    <strong class="history-stat-value"><%= request.displayCs %></strong>
+                  </div>
+                  <div
+                    class="history-stat"
+                    role="img"
+                    aria-label="HP: <%= request.displayHp %>"
+                    data-tooltip="Health drain (HP)"
+                  >
+                    <svg
+                      class="history-stat-icon"
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                    >
+                      <use href="#icon-hp"></use>
+                    </svg>
+                    <strong class="history-stat-value"><%= request.displayHp %></strong>
+                  </div>
+                  <div
+                    class="history-stat"
+                    role="img"
+                    aria-label="OD: <%= request.displayOd %>"
+                    data-tooltip="Overall difficulty (OD)"
+                  >
+                    <svg
+                      class="history-stat-icon"
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                    >
+                      <use href="#icon-od"></use>
+                    </svg>
+                    <strong class="history-stat-value"><%= request.displayOd %></strong>
+                  </div>
+                  <div
+                    class="history-stat"
+                    role="img"
+                    aria-label="AR: <%= request.displayAr %>"
+                    data-tooltip="Approach rate (AR)"
+                  >
+                    <svg
+                      class="history-stat-icon"
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                    >
+                      <use href="#icon-ar"></use>
+                    </svg>
+                    <strong class="history-stat-value"><%= request.displayAr %></strong>
+                  </div>
+                </div>
+              </div>
+            </a>
+            <% }); %>
+          </div>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

@@ -10,6 +10,8 @@ const {
   successTemplate,
   notFoundTemplate,
 } = require("../utils/templateHelper");
+const { saveRequestHistory } = require("../services/requestHistoryService");
+const { publishRequestEvent } = require("../services/requestEventService");
 const { cWarn, cLog } = require("../utils/consoleHelper.js");
 
 const MODS = new Set([
@@ -144,6 +146,24 @@ const sendRequest = async (input, username) => {
       successTemplate(username, detail, mapper, reqMods, mapUrl);
 
       historyRequest(username, detail, mapper, reqMods, mapUrl);
+      try {
+        const historyEntry = saveRequestHistory({
+          data,
+          requester: username,
+          mods: reqMods,
+          url: mapUrl,
+        });
+        try {
+          publishRequestEvent(historyEntry);
+        } catch (error) {
+          cWarn(
+            "Failed to publish live request history:",
+            error?.message || error,
+          );
+        }
+      } catch (error) {
+        cWarn("Failed to save JSON request history:", error?.message || error);
+      }
 
       const response = {
         status: "success",

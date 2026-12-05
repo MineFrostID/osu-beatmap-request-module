@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>osu! Request Bot</title>
+    <link rel="stylesheet" href="/static/css/style.css" />
+  </head>
+
+  <body class="api-page">
+    <main class="page-shell">
+      <section class="panel">
+        <header class="page-header">
+          <h1>Beatmap Request Module</h1>
+        </header>
+
+        <div id="apiPass" class="content">
+          <h2>Legacy API Password</h2>
+
+          <p class="description">
+            Enter your Legacy API password to allow beatmap requests.
+          </p>
+
+          <p class="description">
+            You can check your legacy api key
+            <a
+              class="link"
+              href="https://osu.ppy.sh/home/account/edit#legacy-api"
+              target="_blank"
+            >
+              here
+            </a>.
+          </p>
+
+          <form action="/banchoJS" method="POST">
+            <input
+              type="password"
+              name="api"
+              placeholder="Enter Legacy API password"
+              aria-label="Legacy API password"
+              required
+            />
+            <button type="submit">Submit</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

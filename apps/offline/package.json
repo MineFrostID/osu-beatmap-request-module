@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "bancho.js": "^0.11.6",
+    "ejs": "^7.0.2",
     "express": "^4.21.0",
     "osu-api-extended": "^2.8.52"
   },
@@ -23,7 +24,8 @@
     "assets": [
       "node_modules/lzma",
       "node_modules/lzma-native",
-      "src/views/*.html"
+      "src/views/*.ejs",
+      "src/public/**/*"
     ],
     "outputPath": "dist",
     "compress": "GZip"
