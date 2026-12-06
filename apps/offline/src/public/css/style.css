@@ -497,3 +497,133 @@ button:focus-visible,
     font-size: 10px;
   }
 }
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.settings-button {
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+.settings-dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-height: 90vh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.settings-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.settings-form {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+
+.settings-dialog-header,
+.settings-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-dialog-header h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.settings-dialog-close {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--input);
+  font-size: 20px;
+}
+
+.settings-dialog-close:hover {
+  background: var(--card);
+}
+
+.settings-intro,
+.settings-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.settings-field {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settings-field textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+  color: var(--text);
+  background: var(--input);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.settings-field textarea::placeholder {
+  color: var(--muted);
+}
+
+.settings-field textarea:focus {
+  border-color: var(--accent);
+}
+
+.settings-status {
+  min-height: 18px;
+  margin: 0;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.settings-status[data-state="error"] {
+  color: #fca5a5;
+}
+
+.settings-dialog-actions {
+  justify-content: flex-end;
+}
+
+.settings-secondary-button {
+  border: 1px solid var(--border);
+  color: var(--text);
+  background: var(--input);
+}
+
+.settings-secondary-button:hover {
+  background: var(--card);
+}
+
+.settings-dialog button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}

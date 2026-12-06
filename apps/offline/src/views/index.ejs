@@ -44,9 +44,89 @@
 
     <main class="page-shell">
       <section class="panel">
-        <header class="page-header">
+        <header class="page-header dashboard-header">
           <h1>Beatmap Request Module</h1>
+          <button
+            class="settings-button"
+            id="open-settings"
+            type="button"
+            aria-haspopup="dialog"
+          >
+            Settings
+          </button>
         </header>
+
+        <dialog
+          class="settings-dialog"
+          id="settings-dialog"
+          aria-labelledby="settings-title"
+        >
+          <form class="settings-form" id="settings-form">
+            <div class="settings-dialog-header">
+              <h2 id="settings-title">Response message settings</h2>
+              <button
+                class="settings-dialog-close"
+                id="close-settings"
+                type="button"
+                aria-label="Close settings"
+              >
+                ×
+              </button>
+            </div>
+            <p class="settings-intro">
+              These messages customize the response data only. Console output
+              remains unchanged. Leave a field empty to use its default.
+            </p>
+
+            <label class="settings-field" for="request-sent-template">
+              Request sent
+              <textarea
+                id="request-sent-template"
+                name="requestSent"
+                rows="3"
+                maxlength="1000"
+                placeholder="Loading default message..."
+              ></textarea>
+            </label>
+
+            <label class="settings-field" for="beatmap-not-found-template">
+              Beatmap not found
+              <textarea
+                id="beatmap-not-found-template"
+                name="beatmapNotFound"
+                rows="3"
+                maxlength="1000"
+                placeholder="Loading default message..."
+              ></textarea>
+            </label>
+
+            <p class="settings-help">
+              Available variables: %username%, %requester%, %beatmap_id%,
+              %beatmapset_id%, %mods%, %artist%, %artist_unicode%, %title%,
+              %title_unicode%, %mapper%, %version%, %url%, %star_rating%,
+              %length%, %total_length%, %bpm%, %cs%, %hp%, %od%, and %ar%.
+              The not-found message only has username, requester, beatmap_id,
+              and mods. Unknown variables are left unchanged.
+            </p>
+
+            <p
+              class="settings-status"
+              id="settings-status"
+              role="status"
+              aria-live="polite"
+            ></p>
+            <div class="settings-dialog-actions">
+              <button
+                class="settings-secondary-button"
+                id="cancel-settings"
+                type="button"
+              >
+                Close
+              </button>
+              <button type="submit">Save changes</button>
+            </div>
+          </form>
+        </dialog>
 
         <div class="content">
           <h2>Dashboard</h2>

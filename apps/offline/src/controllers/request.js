@@ -5,6 +5,7 @@ const {
   getUsers,
   isLoggedIn,
 } = require("../services/banchoService");
+const { getResponseMessages } = require("./settings");
 const {
   historyRequest,
   successTemplate,
@@ -16,6 +17,10 @@ const {
 } = require("../services/requestHistoryService");
 const { publishRequestEvent } = require("../services/requestEventService");
 const { cWarn, cLog } = require("../utils/consoleHelper.js");
+const {
+  DEFAULT_RESPONSE_MESSAGES,
+  renderResponseMessage,
+} = require("../utils/responseMessageTemplate");
 
 const MODS = new Set([
   "EZ",
@@ -109,11 +114,19 @@ const sendRequest = async (input, username) => {
     }
 
     if (!data || data.error) {
-      const message = "Beatmap not found, please try another one.";
-      notFoundTemplate(message);
+      notFoundTemplate(DEFAULT_RESPONSE_MESSAGES.beatmapNotFound);
       const response = {
         status: "success",
-        message: message,
+        message: renderResponseMessage(
+          getResponseMessages().beatmapNotFound,
+          DEFAULT_RESPONSE_MESSAGES.beatmapNotFound,
+          {
+            username,
+            requester: username,
+            beatmap_id: beatmapId,
+            mods: reqMods,
+          },
+        ),
       };
       return response;
     }
@@ -126,7 +139,38 @@ const sendRequest = async (input, username) => {
       const detail = `${artist} - ${title}`;
       const respond = `${mapUrl} ${detail}`;
       const message = `[${respond}]`;
-      const respondMessage = `Request send: [${reqMods}] ${artist} - ${title} (${mapUrl})`;
+      const responseMessages = getResponseMessages();
+      const respondMessage = renderResponseMessage(
+        responseMessages.requestSent,
+        DEFAULT_RESPONSE_MESSAGES.requestSent,
+        {
+          username,
+          requester: username,
+          beatmap_id: data.id,
+          beatmapset_id: data.beatmapset.id,
+          mods: reqMods,
+          artist,
+          artist_unicode: data.beatmapset.artist_unicode,
+          title,
+          title_unicode: data.beatmapset.title_unicode,
+          mapper,
+          version: data.version,
+          url: mapUrl,
+          star_rating: data.difficulty_rating,
+          length:
+            Number.isFinite(data.total_length)
+              ? `${Math.floor(data.total_length / 60)}:${String(
+                  Math.floor(data.total_length % 60),
+                ).padStart(2, "0")}`
+              : "",
+          total_length: data.total_length,
+          bpm: data.bpm,
+          cs: data.cs,
+          hp: data.drain,
+          od: data.accuracy,
+          ar: data.ar,
+        },
+      );
 
       const client = getClient();
       const users = getUsers();
