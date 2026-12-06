@@ -3,22 +3,73 @@ const { buildLoginUrl, redirectUser } = require("../services/osuAuthService");
 const { isLoggedIn, loginBanchoJs } = require("../services/banchoService");
 const { sendRequest } = require("../controllers/request");
 const {
+  formatRequestDateTime,
+  readRequestHistory,
+} = require("../services/requestHistoryService");
+const { subscribeToRequestEvents } = require("../services/requestEventService");
+const {
   webCheck,
   loadSettings,
   openBrowser,
 } = require("../controllers/settings");
 const port = require("../../config.json").port || 3000;
-const { loadTemplate } = require("../utils/templateHelper");
 
 const router = express.Router();
 
-router.get("/", (req, res) => {
-  let template;
-  if (webCheck() === 0) template = loadTemplate("index.html");
-  else if (webCheck() === 1) template = loadTemplate("api.html");
-  else template = loadTemplate("oauth.html");
+const formatBeatmapLength = (seconds) => {
+  if (!Number.isFinite(seconds)) return "—";
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.floor(seconds % 60)
+    .toString()
+    .padStart(2, "0");
+  return `${minutes}:${remainingSeconds}`;
+};
 
-  res.send(template);
+const formatMetric = (value) =>
+  Number.isFinite(value) ? String(value) : "—";
+
+router.get("/", (req, res) => {
+  const status = webCheck();
+  if (status === 0) {
+    const history = readRequestHistory().map((request) => ({
+      ...request,
+      displayDateTime: formatRequestDateTime(request.requestedAt),
+      displayDifficultyRating: Number.isFinite(request.difficultyRating)
+        ? request.difficultyRating.toFixed(2)
+        : "—",
+      displayLength: formatBeatmapLength(request.totalLength),
+      displayBpm: formatMetric(request.bpm),
+      displayCs: formatMetric(request.cs),
+      displayHp: formatMetric(request.hp),
+      displayOd: formatMetric(request.od),
+      displayAr: formatMetric(request.ar),
+    }));
+    return res.render("index", { history });
+  }
+  if (status === 1) return res.render("api");
+  return res.render("oauth");
+});
+
+router.get("/events", (req, res) => {
+  res.set({
+    "Content-Type": "text/event-stream",
+    "Cache-Control": "no-cache",
+    Connection: "keep-alive",
+    "X-Accel-Buffering": "no",
+  });
+  res.flushHeaders();
+
+  const unsubscribe = subscribeToRequestEvents(res);
+  const keepAlive = setInterval(() => {
+    res.write(": keep-alive\n\n");
+  }, 25000);
+
+  res.on("close", () => {
+    clearInterval(keepAlive);
+    unsubscribe();
+  });
+
+  res.write("retry: 3000\n\n");
 });
 
 router.get("/status", (req, res) => {

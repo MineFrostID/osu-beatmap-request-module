@@ -1,0 +1,269 @@
+fetch("/loginInfo")
+  .then((res) => res.json())
+  .then((data) => {
+    console.log("Login info:", data);
+    const usernameSpan = document.getElementById("usernameLogin");
+
+    if (data.username) {
+      usernameSpan.textContent = data.username;
+    } else {
+      usernameSpan.textContent = "Guest";
+    }
+  })
+  .catch((err) => {
+    console.error("Failed to load login info:", err);
+    document.getElementById("usernameLogin").textContent = "Unknown";
+  });
+
+const historyGrid = document.getElementById("history-grid");
+const historyCount = document.getElementById("history-count");
+const historyEmpty = document.getElementById("history-empty");
+const historyFilter = document.getElementById("history-filter");
+const historyPagination = document.getElementById("history-pagination");
+const historyPageIndicator = document.getElementById("history-page-indicator");
+const previousPageButton = document.getElementById("history-previous");
+const nextPageButton = document.getElementById("history-next");
+const HISTORY_PAGE_SIZE = 9;
+
+let historyCards = historyGrid ? Array.from(historyGrid.children) : [];
+let currentPage = 1;
+
+const createTextElement = (tag, className, text) => {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+};
+
+const createStatIcon = (name) => {
+  const namespace = "http://www.w3.org/2000/svg";
+  const icon = document.createElementNS(namespace, "svg");
+  icon.classList.add("history-stat-icon");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+
+  const use = document.createElementNS(namespace, "use");
+  use.setAttribute("href", `#icon-${name}`);
+  icon.append(use);
+
+  return icon;
+};
+
+const formatDateTime = (value, serverFormattedValue) => {
+  if (serverFormattedValue) return serverFormattedValue;
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unknown date";
+
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+};
+
+const formatLength = (seconds) => {
+  if (!Number.isFinite(seconds)) return "—";
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.floor(seconds % 60)
+    .toString()
+    .padStart(2, "0");
+  return `${minutes}:${remainingSeconds}`;
+};
+
+const formatMetric = (value) =>
+  Number.isFinite(value) ? String(value) : "—";
+
+const createHistoryCard = (request) => {
+  const card = document.createElement("a");
+  card.className = "history-card";
+  card.href = request.url;
+  card.target = "_blank";
+  card.rel = "noopener noreferrer";
+  card.setAttribute(
+    "aria-label",
+    `Open ${request.title} by ${request.artist} on osu!`,
+  );
+
+  const imageContainer = createTextElement("div", "history-card-image", "");
+  if (request.coverImage) {
+    const image = document.createElement("img");
+    image.className = "history-cover";
+    image.src = request.coverImage;
+    image.alt = "";
+    image.loading = "lazy";
+    imageContainer.append(image);
+  }
+  card.append(imageContainer);
+
+  const content = createTextElement("div", "history-card-content", "");
+  const top = createTextElement("div", "history-card-top", "");
+  const time = createTextElement(
+    "time",
+    "",
+    formatDateTime(request.requestedAt, request.displayDateTime),
+  );
+  time.dateTime = request.requestedAt;
+  top.append(time, createTextElement("span", "history-mods", request.mods));
+  content.append(top);
+
+  const details = createTextElement("div", "history-card-details", "");
+  details.append(
+    createTextElement("h3", "history-title", request.title),
+    createTextElement("p", "history-artist", request.artist),
+  );
+
+  const credits = createTextElement("div", "history-credits", "");
+  for (const [label, value] of [
+    ["Mapper", request.mapper],
+    ["Requested by", request.requester],
+  ]) {
+    const row = createTextElement("p", "history-meta", "");
+    row.append(
+      createTextElement("span", "history-meta-label", `${label}:`),
+      document.createTextNode(` ${value}`),
+    );
+    credits.append(row);
+  }
+  details.append(credits);
+  content.append(details);
+
+  const rating = Number.isFinite(request.difficultyRating)
+    ? request.difficultyRating.toFixed(2)
+    : "—";
+  const stats = createTextElement("div", "history-stats", "");
+  stats.setAttribute("aria-label", "Beatmap statistics");
+  for (const [label, iconName, tooltip, value] of [
+    ["Star rating", "star-rating", "Star rating (SR)", rating],
+    ["Length", "length", "Length", formatLength(request.totalLength)],
+    [
+      "BPM",
+      "bpm",
+      "Beats per minute (BPM)",
+      formatMetric(request.bpm),
+    ],
+    ["CS", "cs", "Circle size (CS)", formatMetric(request.cs)],
+    ["HP", "hp", "Health drain (HP)", formatMetric(request.hp)],
+    ["OD", "od", "Overall difficulty (OD)", formatMetric(request.od)],
+    ["AR", "ar", "Approach rate (AR)", formatMetric(request.ar)],
+  ]) {
+    const stat = createTextElement("div", "history-stat", "");
+    stat.setAttribute("role", "img");
+    stat.setAttribute("aria-label", `${label}: ${value}`);
+    stat.dataset.tooltip = tooltip;
+    stat.append(
+      createStatIcon(iconName),
+      createTextElement("strong", "history-stat-value", value),
+    );
+    stats.append(stat);
+  }
+  content.append(stats);
+  card.append(content);
+
+  return card;
+};
+
+const getFilteredHistoryCards = () => {
+  if (historyFilter.value !== "last-24-hours") return historyCards;
+
+  const now = Date.now();
+  const cutoff = now - 24 * 60 * 60 * 1000;
+
+  return historyCards.filter((card) => {
+    const requestedAt = Date.parse(card.querySelector("time")?.dateTime || "");
+    return Number.isFinite(requestedAt) && requestedAt >= cutoff && requestedAt <= now;
+  });
+};
+
+const renderHistory = () => {
+  const filteredCards = getFilteredHistoryCards();
+  const pageCount = Math.max(1, Math.ceil(filteredCards.length / HISTORY_PAGE_SIZE));
+  currentPage = Math.min(currentPage, pageCount);
+
+  const firstCardIndex = (currentPage - 1) * HISTORY_PAGE_SIZE;
+  const visibleCards = new Set(
+    filteredCards.slice(firstCardIndex, firstCardIndex + HISTORY_PAGE_SIZE),
+  );
+
+  for (const card of historyCards) {
+    card.hidden = !visibleCards.has(card);
+  }
+
+  historyCount.textContent = `${filteredCards.length} ${
+    filteredCards.length === 1 ? "request" : "requests"
+  }`;
+  historyPagination.hidden = filteredCards.length <= HISTORY_PAGE_SIZE;
+  historyPageIndicator.textContent = `Page ${currentPage} of ${pageCount}`;
+  previousPageButton.disabled = currentPage === 1;
+  nextPageButton.disabled = currentPage === pageCount;
+
+  if (filteredCards.length === 0) {
+    historyEmpty.textContent =
+      historyCards.length > 0 && historyFilter.value === "last-24-hours"
+        ? "No requests in the last 24 hours."
+        : "No requests yet. Your requested beatmaps will appear here.";
+    historyEmpty.classList.remove("hidden");
+  } else {
+    historyEmpty.classList.add("hidden");
+  }
+};
+
+if (
+  historyGrid &&
+  historyCount &&
+  historyEmpty &&
+  historyFilter &&
+  historyPagination &&
+  historyPageIndicator &&
+  previousPageButton &&
+  nextPageButton
+) {
+  historyFilter.addEventListener("change", () => {
+    currentPage = 1;
+    renderHistory();
+  });
+
+  previousPageButton.addEventListener("click", () => {
+    if (currentPage > 1) {
+      currentPage -= 1;
+      renderHistory();
+    }
+  });
+
+  nextPageButton.addEventListener("click", () => {
+    currentPage += 1;
+    renderHistory();
+  });
+
+  renderHistory();
+
+  const eventSource = new EventSource("/events");
+
+  eventSource.onmessage = (event) => {
+    let request;
+    try {
+      request = JSON.parse(event.data);
+    } catch (error) {
+      console.error("Failed to parse live request history:", error);
+      return;
+    }
+
+    if (!request || typeof request !== "object") {
+      console.error("Received invalid live request history data.");
+      return;
+    }
+
+    const card = createHistoryCard(request);
+    historyCards.unshift(card);
+    historyGrid.prepend(card);
+    currentPage = 1;
+    renderHistory();
+  };
+
+  eventSource.onerror = (error) => {
+    console.error("Live request history connection interrupted; reconnecting.", error);
+  };
+}
