@@ -1,6 +1,6 @@
 apps/offline/node_modules/
 apps/offline/history
-apps/offline/logs
+apps/offline/log
 apps/offline/.env
 apps/offline/setting.json
 apps/offline/config.json
