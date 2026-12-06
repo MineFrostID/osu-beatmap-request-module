@@ -49,7 +49,9 @@ const createStatIcon = (name) => {
   return icon;
 };
 
-const formatDateTime = (value) => {
+const formatDateTime = (value, serverFormattedValue) => {
+  if (serverFormattedValue) return serverFormattedValue;
+
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Unknown date";
 
@@ -102,7 +104,7 @@ const createHistoryCard = (request) => {
   const time = createTextElement(
     "time",
     "",
-    formatDateTime(request.requestedAt),
+    formatDateTime(request.requestedAt, request.displayDateTime),
   );
   time.dateTime = request.requestedAt;
   top.append(time, createTextElement("span", "history-mods", request.mods));

@@ -4,6 +4,20 @@ const path = require("path");
 const getHistoryFilePath = () =>
   path.join(process.cwd(), "log", "requests.json");
 
+const formatRequestDateTime = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Unknown date";
+
+  return date.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+};
+
 const readRequestHistory = () => {
   const filePath = getHistoryFilePath();
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -66,4 +80,8 @@ const saveRequestHistory = ({ data, requester, mods, url }) => {
   return record;
 };
 
-module.exports = { readRequestHistory, saveRequestHistory };
+module.exports = {
+  formatRequestDateTime,
+  readRequestHistory,
+  saveRequestHistory,
+};

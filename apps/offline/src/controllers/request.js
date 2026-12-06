@@ -10,7 +10,10 @@ const {
   successTemplate,
   notFoundTemplate,
 } = require("../utils/templateHelper");
-const { saveRequestHistory } = require("../services/requestHistoryService");
+const {
+  formatRequestDateTime,
+  saveRequestHistory,
+} = require("../services/requestHistoryService");
 const { publishRequestEvent } = require("../services/requestEventService");
 const { cWarn, cLog } = require("../utils/consoleHelper.js");
 
@@ -154,7 +157,10 @@ const sendRequest = async (input, username) => {
           url: mapUrl,
         });
         try {
-          publishRequestEvent(historyEntry);
+          publishRequestEvent({
+            ...historyEntry,
+            displayDateTime: formatRequestDateTime(historyEntry.requestedAt),
+          });
         } catch (error) {
           cWarn(
             "Failed to publish live request history:",

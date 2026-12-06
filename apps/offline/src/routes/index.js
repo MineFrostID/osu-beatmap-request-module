@@ -2,7 +2,10 @@ const express = require("express");
 const { buildLoginUrl, redirectUser } = require("../services/osuAuthService");
 const { isLoggedIn, loginBanchoJs } = require("../services/banchoService");
 const { sendRequest } = require("../controllers/request");
-const { readRequestHistory } = require("../services/requestHistoryService");
+const {
+  formatRequestDateTime,
+  readRequestHistory,
+} = require("../services/requestHistoryService");
 const { subscribeToRequestEvents } = require("../services/requestEventService");
 const {
   webCheck,
@@ -30,17 +33,7 @@ router.get("/", (req, res) => {
   if (status === 0) {
     const history = readRequestHistory().map((request) => ({
       ...request,
-      displayDateTime: new Date(request.requestedAt).toLocaleString(
-        undefined,
-        {
-          year: "numeric",
-          month: "short",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-          hourCycle: "h23",
-        },
-      ),
+      displayDateTime: formatRequestDateTime(request.requestedAt),
       displayDifficultyRating: Number.isFinite(request.difficultyRating)
         ? request.difficultyRating.toFixed(2)
         : "—",
