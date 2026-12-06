@@ -25,7 +25,8 @@
       "node_modules/lzma",
       "node_modules/lzma-native",
       "src/views/*.ejs",
-      "src/public/**/*"
+      "src/public/**/*",
+      "src/services/*.ps1"
     ],
     "outputPath": "dist",
     "compress": "GZip"
