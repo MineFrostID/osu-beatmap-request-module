@@ -15,6 +15,109 @@ fetch("/loginInfo")
     document.getElementById("usernameLogin").textContent = "Unknown";
   });
 
+const settingsDialog = document.getElementById("settings-dialog");
+const openSettingsButton = document.getElementById("open-settings");
+const closeSettingsButton = document.getElementById("close-settings");
+const cancelSettingsButton = document.getElementById("cancel-settings");
+const settingsForm = document.getElementById("settings-form");
+const requestSentTemplate = document.getElementById("request-sent-template");
+const beatmapNotFoundTemplate = document.getElementById(
+  "beatmap-not-found-template",
+);
+const settingsStatus = document.getElementById("settings-status");
+let responseMessageSettingsLoaded = false;
+
+const setSettingsStatus = (message, state = "") => {
+  settingsStatus.textContent = message;
+  settingsStatus.dataset.state = state;
+};
+
+const readSettingsResponse = async (response) => {
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(
+      data?.error || `Settings request failed (${response.status}).`,
+    );
+  }
+  if (!data?.templates || !data?.defaults) {
+    throw new Error("The server returned invalid response message settings.");
+  }
+  return data;
+};
+
+const loadResponseMessageSettings = async () => {
+  setSettingsStatus("Loading settings...");
+  try {
+    const response = await fetch("/settings/response-messages", {
+      cache: "no-store",
+    });
+    const data = await readSettingsResponse(response);
+    requestSentTemplate.value = data.templates.requestSent || "";
+    beatmapNotFoundTemplate.value = data.templates.beatmapNotFound || "";
+    requestSentTemplate.placeholder = data.defaults.requestSent;
+    beatmapNotFoundTemplate.placeholder = data.defaults.beatmapNotFound;
+    responseMessageSettingsLoaded = true;
+    setSettingsStatus("");
+  } catch (error) {
+    console.error("Failed to load response message settings:", error);
+    setSettingsStatus(error.message, "error");
+  }
+};
+
+if (
+  settingsDialog &&
+  openSettingsButton &&
+  closeSettingsButton &&
+  cancelSettingsButton &&
+  settingsForm &&
+  requestSentTemplate &&
+  beatmapNotFoundTemplate &&
+  settingsStatus
+) {
+  openSettingsButton.addEventListener("click", () => {
+    settingsDialog.showModal();
+    if (!responseMessageSettingsLoaded) {
+      loadResponseMessageSettings();
+    }
+  });
+
+  closeSettingsButton.addEventListener("click", () => settingsDialog.close());
+  cancelSettingsButton.addEventListener("click", () => settingsDialog.close());
+  settingsDialog.addEventListener("click", (event) => {
+    if (event.target === settingsDialog) {
+      settingsDialog.close();
+    }
+  });
+
+  settingsForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const saveButton = settingsForm.querySelector('button[type="submit"]');
+    saveButton.disabled = true;
+    setSettingsStatus("Saving settings...");
+
+    try {
+      const response = await fetch("/settings/response-messages", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          requestSent: requestSentTemplate.value,
+          beatmapNotFound: beatmapNotFoundTemplate.value,
+        }),
+      });
+      const data = await readSettingsResponse(response);
+      requestSentTemplate.value = data.templates.requestSent || "";
+      beatmapNotFoundTemplate.value = data.templates.beatmapNotFound || "";
+      responseMessageSettingsLoaded = true;
+      setSettingsStatus("Settings saved.");
+    } catch (error) {
+      console.error("Failed to save response message settings:", error);
+      setSettingsStatus(error.message, "error");
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+}
+
 const historyGrid = document.getElementById("history-grid");
 const historyCount = document.getElementById("history-count");
 const historyEmpty = document.getElementById("history-empty");

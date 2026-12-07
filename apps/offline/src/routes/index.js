@@ -9,9 +9,16 @@ const {
 const { subscribeToRequestEvents } = require("../services/requestEventService");
 const {
   webCheck,
+  getResponseMessages,
   loadSettings,
   openBrowser,
+  saveResponseMessages,
 } = require("../controllers/settings");
+const {
+  DEFAULT_RESPONSE_MESSAGES,
+  MAX_RESPONSE_MESSAGE_LENGTH,
+} = require("../utils/responseMessageTemplate");
+const { cWarn } = require("../utils/consoleHelper");
 const port = require("../../config.json").port || 3000;
 
 const router = express.Router();
@@ -111,6 +118,53 @@ router.get("/loginInfo", (req, res) => {
     hasLegacy: !!setting.legacy_api_key,
     loggedIn: true,
   });
+});
+
+router.get("/settings/response-messages", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({
+    templates: getResponseMessages(),
+    defaults: DEFAULT_RESPONSE_MESSAGES,
+  });
+});
+
+router.put("/settings/response-messages", (req, res) => {
+  const { requestSent, beatmapNotFound } = req.body || {};
+  if (
+    typeof requestSent !== "string" ||
+    typeof beatmapNotFound !== "string"
+  ) {
+    return res.status(400).json({
+      error: "Both response message templates must be text.",
+    });
+  }
+
+  if (
+    requestSent.length > MAX_RESPONSE_MESSAGE_LENGTH ||
+    beatmapNotFound.length > MAX_RESPONSE_MESSAGE_LENGTH
+  ) {
+    return res.status(400).json({
+      error: `Each response message must be ${MAX_RESPONSE_MESSAGE_LENGTH} characters or fewer.`,
+    });
+  }
+
+  const templates = {
+    requestSent: requestSent.trim() ? requestSent : "",
+    beatmapNotFound: beatmapNotFound.trim() ? beatmapNotFound : "",
+  };
+
+  try {
+    saveResponseMessages(templates);
+    res.json({
+      templates,
+      defaults: DEFAULT_RESPONSE_MESSAGES,
+    });
+  } catch (error) {
+    cWarn("Failed to save response message settings:", error.message || error);
+    res.status(500).json({
+      error: "Could not save response message settings.",
+    });
+  }
 });
 
 router.get("/request/:id", async (req, res) => {

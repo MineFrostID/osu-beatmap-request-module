@@ -28,6 +28,35 @@ function saveSettings(data) {
   fs.writeFileSync(settingsPath, JSON.stringify(data, null, 2), "utf8");
 }
 
+function getResponseMessages() {
+  const settings = loadSettings();
+  const responseMessages =
+    settings && typeof settings === "object"
+      ? settings.responseMessages
+      : null;
+  return {
+    requestSent:
+      typeof responseMessages?.requestSent === "string"
+        ? responseMessages.requestSent
+        : "",
+    beatmapNotFound:
+      typeof responseMessages?.beatmapNotFound === "string"
+        ? responseMessages.beatmapNotFound
+        : "",
+  };
+}
+
+function saveResponseMessages(responseMessages) {
+  const settings = loadSettings();
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
+    throw new Error("Settings file must contain a JSON object.");
+  }
+
+  settings.responseMessages = responseMessages;
+  saveSettings(settings);
+  return responseMessages;
+}
+
 function resetSettings() {
   saveSettings({});
 }
@@ -76,6 +105,8 @@ const openBrowser = async (port) => {
 module.exports = {
   loadSettings,
   saveSettings,
+  getResponseMessages,
+  saveResponseMessages,
   resetSettings,
   isLogin,
   webCheck,

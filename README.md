@@ -37,6 +37,12 @@ A. [Streamer.bot](https://streamer.bot/)
 - Make sure Actions is enabled
 - Make sure command is enabled
 
+### Customize response messages
+
+After logging in, open **Settings** on the dashboard to edit the **Request sent** and **Beatmap not found** response messages. Leave either field empty to use its default. These templates change only the response data; console output and the message sent to osu! chat remain unchanged. The settings are saved in `setting.json` without replacing the existing login settings.
+
+The request-sent template supports `%username%`, `%requester%`, `%beatmap_id%`, `%beatmapset_id%`, `%mods%`, `%artist%`, `%artist_unicode%`, `%title%`, `%title_unicode%`, `%mapper%`, `%version%`, `%url%`, `%star_rating%`, `%length%`, `%total_length%`, `%bpm%`, `%cs%`, `%hp%`, `%od%`, and `%ar%`. The not-found template supports `%username%`, `%requester%`, `%beatmap_id%`, and `%mods%`. Unknown placeholders are left unchanged.
+
 ## How to use (For Streamer)
 
 A. osu! request module app
