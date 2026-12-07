@@ -75,10 +75,15 @@ if (
   settingsStatus
 ) {
   openSettingsButton.addEventListener("click", () => {
+    setSettingsStatus("");
     settingsDialog.showModal();
     if (!responseMessageSettingsLoaded) {
       loadResponseMessageSettings();
     }
+  });
+
+  settingsDialog.addEventListener("close", () => {
+    setSettingsStatus("");
   });
 
   closeSettingsButton.addEventListener("click", () => settingsDialog.close());

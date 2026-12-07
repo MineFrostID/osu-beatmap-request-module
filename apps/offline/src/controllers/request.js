@@ -116,7 +116,7 @@ const sendRequest = async (input, username) => {
     if (!data || data.error) {
       notFoundTemplate(DEFAULT_RESPONSE_MESSAGES.beatmapNotFound);
       const response = {
-        status: "success",
+        status: "notfound",
         message: renderResponseMessage(
           getResponseMessages().beatmapNotFound,
           DEFAULT_RESPONSE_MESSAGES.beatmapNotFound,
@@ -157,12 +157,11 @@ const sendRequest = async (input, username) => {
           version: data.version,
           url: mapUrl,
           star_rating: data.difficulty_rating,
-          length:
-            Number.isFinite(data.total_length)
-              ? `${Math.floor(data.total_length / 60)}:${String(
-                  Math.floor(data.total_length % 60),
-                ).padStart(2, "0")}`
-              : "",
+          length: Number.isFinite(data.total_length)
+            ? `${Math.floor(data.total_length / 60)}:${String(
+                Math.floor(data.total_length % 60),
+              ).padStart(2, "0")}`
+            : "",
           total_length: data.total_length,
           bpm: data.bpm,
           cs: data.cs,
