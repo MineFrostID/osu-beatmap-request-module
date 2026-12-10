@@ -598,6 +598,22 @@ button:focus-visible,
   border-color: var(--accent);
 }
 
+.settings-checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-checkbox-field input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .settings-status {
   min-height: 18px;
   margin: 0;

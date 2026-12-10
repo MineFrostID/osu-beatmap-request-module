@@ -24,8 +24,28 @@ const requestSentTemplate = document.getElementById("request-sent-template");
 const beatmapNotFoundTemplate = document.getElementById(
   "beatmap-not-found-template",
 );
+const openInBrowserCheckbox = document.getElementById("open-in-browser");
 const settingsStatus = document.getElementById("settings-status");
 let responseMessageSettingsLoaded = false;
+let openInBrowser = document.body.dataset.openInBrowser === "true";
+let savedResponseMessageSettings = null;
+
+const updateHistoryCardLinks = () => {
+  document.querySelectorAll(".history-card[data-beatmap-id]").forEach((card) => {
+    const beatmapId = card.dataset.beatmapId;
+    card.href = openInBrowser
+      ? `https://osu.ppy.sh/b/${beatmapId}`
+      : `osu://b/${beatmapId}`;
+
+    if (openInBrowser) {
+      card.target = "_blank";
+      card.rel = "noopener noreferrer";
+    } else {
+      card.removeAttribute("target");
+      card.removeAttribute("rel");
+    }
+  });
+};
 
 const setSettingsStatus = (message, state = "") => {
   settingsStatus.textContent = message;
@@ -45,6 +65,21 @@ const readSettingsResponse = async (response) => {
   return data;
 };
 
+const applyResponseMessageSettings = (data) => {
+  requestSentTemplate.value = data.templates.requestSent || "";
+  beatmapNotFoundTemplate.value = data.templates.beatmapNotFound || "";
+  openInBrowserCheckbox.checked = data.openInBrowser === true;
+  requestSentTemplate.placeholder = data.defaults.requestSent;
+  beatmapNotFoundTemplate.placeholder = data.defaults.beatmapNotFound;
+  openInBrowser = data.openInBrowser === true;
+  savedResponseMessageSettings = {
+    templates: { ...data.templates },
+    defaults: { ...data.defaults },
+    openInBrowser,
+  };
+  updateHistoryCardLinks();
+};
+
 const loadResponseMessageSettings = async () => {
   setSettingsStatus("Loading settings...");
   try {
@@ -52,10 +87,7 @@ const loadResponseMessageSettings = async () => {
       cache: "no-store",
     });
     const data = await readSettingsResponse(response);
-    requestSentTemplate.value = data.templates.requestSent || "";
-    beatmapNotFoundTemplate.value = data.templates.beatmapNotFound || "";
-    requestSentTemplate.placeholder = data.defaults.requestSent;
-    beatmapNotFoundTemplate.placeholder = data.defaults.beatmapNotFound;
+    applyResponseMessageSettings(data);
     responseMessageSettingsLoaded = true;
     setSettingsStatus("");
   } catch (error) {
@@ -72,6 +104,7 @@ if (
   settingsForm &&
   requestSentTemplate &&
   beatmapNotFoundTemplate &&
+  openInBrowserCheckbox &&
   settingsStatus
 ) {
   openSettingsButton.addEventListener("click", () => {
@@ -83,6 +116,9 @@ if (
   });
 
   settingsDialog.addEventListener("close", () => {
+    if (responseMessageSettingsLoaded && savedResponseMessageSettings) {
+      applyResponseMessageSettings(savedResponseMessageSettings);
+    }
     setSettingsStatus("");
   });
 
@@ -107,11 +143,11 @@ if (
         body: JSON.stringify({
           requestSent: requestSentTemplate.value,
           beatmapNotFound: beatmapNotFoundTemplate.value,
+          openInBrowser: openInBrowserCheckbox.checked,
         }),
       });
       const data = await readSettingsResponse(response);
-      requestSentTemplate.value = data.templates.requestSent || "";
-      beatmapNotFoundTemplate.value = data.templates.beatmapNotFound || "";
+      applyResponseMessageSettings(data);
       responseMessageSettingsLoaded = true;
       setSettingsStatus("Settings saved.");
     } catch (error) {
@@ -188,9 +224,14 @@ const formatMetric = (value) =>
 const createHistoryCard = (request) => {
   const card = document.createElement("a");
   card.className = "history-card";
-  card.href = request.url;
-  card.target = "_blank";
-  card.rel = "noopener noreferrer";
+  card.dataset.beatmapId = request.beatmapId;
+  card.href = openInBrowser
+    ? request.url
+    : `osu://b/${request.beatmapId}`;
+  if (openInBrowser) {
+    card.target = "_blank";
+    card.rel = "noopener noreferrer";
+  }
   card.setAttribute(
     "aria-label",
     `Open ${request.title} by ${request.artist} on osu!`,

@@ -43,6 +43,8 @@ After logging in, open **Settings** on the dashboard to edit the **Request sent*
 
 The request-sent template supports `%username%`, `%requester%`, `%beatmap_id%`, `%beatmapset_id%`, `%mods%`, `%artist%`, `%artist_unicode%`, `%title%`, `%title_unicode%`, `%mapper%`, `%version%`, `%url%`, `%star_rating%`, `%length%`, `%total_length%`, `%bpm%`, `%cs%`, `%hp%`, `%od%`, and `%ar%`. The not-found template supports `%username%`, `%requester%`, `%beatmap_id%`, and `%mods%`. Unknown placeholders are left unchanged.
 
+The **Open in Browser** setting controls where request-history cards open. It is off by default, which opens beatmaps in osu! via `osu://`; turn it on to open the osu! website instead.
+
 ## How to use (For Streamer)
 
 A. osu! request module app

@@ -46,15 +46,21 @@ function getResponseMessages() {
   };
 }
 
-function saveResponseMessages(responseMessages) {
+function getOpenInBrowser() {
+  const settings = loadSettings();
+  return settings?.openInBrowser === true;
+}
+
+function saveDashboardSettings(responseMessages, openInBrowser) {
   const settings = loadSettings();
   if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
     throw new Error("Settings file must contain a JSON object.");
   }
 
   settings.responseMessages = responseMessages;
+  settings.openInBrowser = openInBrowser;
   saveSettings(settings);
-  return responseMessages;
+  return { responseMessages, openInBrowser };
 }
 
 function resetSettings() {
@@ -106,7 +112,8 @@ module.exports = {
   loadSettings,
   saveSettings,
   getResponseMessages,
-  saveResponseMessages,
+  getOpenInBrowser,
+  saveDashboardSettings,
   resetSettings,
   isLogin,
   webCheck,

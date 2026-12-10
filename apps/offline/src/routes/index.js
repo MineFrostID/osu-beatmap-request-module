@@ -10,9 +10,10 @@ const { subscribeToRequestEvents } = require("../services/requestEventService");
 const {
   webCheck,
   getResponseMessages,
+  getOpenInBrowser,
   loadSettings,
   openBrowser,
-  saveResponseMessages,
+  saveDashboardSettings,
 } = require("../controllers/settings");
 const {
   DEFAULT_RESPONSE_MESSAGES,
@@ -51,7 +52,10 @@ router.get("/", (req, res) => {
       displayOd: formatMetric(request.od),
       displayAr: formatMetric(request.ar),
     }));
-    return res.render("index", { history });
+    return res.render("index", {
+      history,
+      openInBrowser: getOpenInBrowser(),
+    });
   }
   if (status === 1) return res.render("api");
   return res.render("oauth");
@@ -125,17 +129,19 @@ router.get("/settings/response-messages", (req, res) => {
   res.json({
     templates: getResponseMessages(),
     defaults: DEFAULT_RESPONSE_MESSAGES,
+    openInBrowser: getOpenInBrowser(),
   });
 });
 
 router.put("/settings/response-messages", (req, res) => {
-  const { requestSent, beatmapNotFound } = req.body || {};
+  const { requestSent, beatmapNotFound, openInBrowser } = req.body || {};
   if (
     typeof requestSent !== "string" ||
-    typeof beatmapNotFound !== "string"
+    typeof beatmapNotFound !== "string" ||
+    typeof openInBrowser !== "boolean"
   ) {
     return res.status(400).json({
-      error: "Both response message templates must be text.",
+      error: "Provide text templates and a boolean browser preference.",
     });
   }
 
@@ -154,10 +160,11 @@ router.put("/settings/response-messages", (req, res) => {
   };
 
   try {
-    saveResponseMessages(templates);
+    saveDashboardSettings(templates, openInBrowser);
     res.json({
       templates,
       defaults: DEFAULT_RESPONSE_MESSAGES,
+      openInBrowser,
     });
   } catch (error) {
     cWarn("Failed to save response message settings:", error.message || error);

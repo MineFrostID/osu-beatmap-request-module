@@ -8,7 +8,10 @@
     <script src="/static/js/index.js" defer></script>
   </head>
 
-  <body class="dashboard-page">
+  <body
+    class="dashboard-page"
+    data-open-in-browser="<%= openInBrowser %>"
+  >
     <svg
       class="icon-definitions"
       xmlns="http://www.w3.org/2000/svg"
@@ -98,6 +101,15 @@
                 maxlength="1000"
                 placeholder="Loading default message..."
               ></textarea>
+            </label>
+
+            <label class="settings-checkbox-field" for="open-in-browser">
+              <input
+                id="open-in-browser"
+                name="openInBrowser"
+                type="checkbox"
+              />
+              <span>Open in Browser</span>
             </label>
 
             <p class="settings-help">
@@ -198,9 +210,9 @@
             <% history.forEach((request) => { %>
             <a
               class="history-card"
-              href="<%= request.url %>"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="<%= openInBrowser ? request.url : `osu://b/${request.beatmapId}` %>"
+              <% if (openInBrowser) { %>target="_blank" rel="noopener noreferrer"<% } %>
+              data-beatmap-id="<%= request.beatmapId %>"
               aria-label="Open <%= request.title %> by <%= request.artist %> on osu!"
             >
               <div class="history-card-image">
