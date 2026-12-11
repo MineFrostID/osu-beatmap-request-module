@@ -97,6 +97,18 @@ body {
   margin-top: 22px;
 }
 
+.no-dm-mode-form {
+  margin-top: 12px;
+}
+
+.no-dm-mode-form button {
+  width: 100%;
+}
+
+.bancho-login-link {
+  margin-top: 12px;
+}
+
 .api-page input {
   width: 100%;
   min-width: 0;
@@ -612,6 +624,11 @@ button:focus-visible,
   height: 16px;
   margin: 0;
   accent-color: var(--accent);
+}
+
+.settings-checkbox-field input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .settings-status {

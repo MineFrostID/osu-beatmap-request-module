@@ -39,9 +39,9 @@ const MODS = new Set([
   "V2",
 ]);
 
-const sendRequest = async (input, username) => {
+const sendRequest = async (input, username, { sendToChat = true } = {}) => {
   try {
-    if (!isLoggedIn()) {
+    if (sendToChat && !isLoggedIn()) {
       cWarn("BanchoJS not connected. Please login first.");
       const response = {
         status: "error",
@@ -171,23 +171,25 @@ const sendRequest = async (input, username) => {
         },
       );
 
-      const client = getClient();
-      const users = getUsers();
-      if (!client || !users) {
-        cLog("BanchoJS client not ready.");
-        const response = {
-          status: "error",
-          message: "BanchoJS not connected. Please login first.",
-        };
-        return response;
-      }
+      if (sendToChat) {
+        const client = getClient();
+        const users = getUsers();
+        if (!client || !users) {
+          cLog("BanchoJS client not ready.");
+          const response = {
+            status: "error",
+            message: "BanchoJS not connected. Please login first.",
+          };
+          return response;
+        }
 
-      const banchoMessage = new banchojs.OutgoingBanchoMessage(
-        client,
-        users,
-        `${username} => [${reqMods}] ${message}`,
-      );
-      await banchoMessage.send();
+        const banchoMessage = new banchojs.OutgoingBanchoMessage(
+          client,
+          users,
+          `${username} => [${reqMods}] ${message}`,
+        );
+        await banchoMessage.send();
+      }
 
       successTemplate(username, detail, mapper, reqMods, mapUrl);
 

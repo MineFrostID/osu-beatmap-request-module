@@ -25,9 +25,12 @@ const beatmapNotFoundTemplate = document.getElementById(
   "beatmap-not-found-template",
 );
 const openInBrowserCheckbox = document.getElementById("open-in-browser");
+const noDmModeCheckbox = document.getElementById("no-dm-mode");
 const settingsStatus = document.getElementById("settings-status");
 let responseMessageSettingsLoaded = false;
 let openInBrowser = document.body.dataset.openInBrowser === "true";
+let noDmMode = document.body.dataset.noDmMode === "true";
+const banchoConnected = document.body.dataset.banchoConnected === "true";
 let savedResponseMessageSettings = null;
 
 const updateHistoryCardLinks = () => {
@@ -59,7 +62,11 @@ const readSettingsResponse = async (response) => {
       data?.error || `Settings request failed (${response.status}).`,
     );
   }
-  if (!data?.templates || !data?.defaults) {
+  if (
+    !data?.templates ||
+    !data?.defaults ||
+    typeof data.noDmMode !== "boolean"
+  ) {
     throw new Error("The server returned invalid response message settings.");
   }
   return data;
@@ -72,10 +79,30 @@ const applyResponseMessageSettings = (data) => {
   requestSentTemplate.placeholder = data.defaults.requestSent;
   beatmapNotFoundTemplate.placeholder = data.defaults.beatmapNotFound;
   openInBrowser = data.openInBrowser === true;
+  noDmMode = !banchoConnected || data.noDmMode;
+  noDmModeCheckbox.checked = noDmMode;
+  noDmModeCheckbox.disabled = !banchoConnected;
+  const modeDescription = document.getElementById("dashboard-mode-description");
+  const modeStatus = document.getElementById("dashboard-mode-status");
+  if (modeDescription && modeStatus) {
+    if (noDmMode) {
+      modeDescription.textContent =
+        "No-DM Mode is enabled. Requests return beatmap data and appear in history, but no messages are sent to osu! chat.";
+      modeStatus.textContent = "✔ No-DM Mode active";
+    } else {
+      modeDescription.textContent = banchoConnected
+        ? "You are successfully logged in and the request module is ready."
+        : "osu! OAuth is connected. Connect Bancho.js to send chat messages.";
+      modeStatus.textContent = banchoConnected
+        ? "✔ Connected to Bancho.js"
+        : "✔ Bancho.js is not connected";
+    }
+  }
   savedResponseMessageSettings = {
     templates: { ...data.templates },
     defaults: { ...data.defaults },
     openInBrowser,
+    noDmMode,
   };
   updateHistoryCardLinks();
 };
@@ -105,6 +132,7 @@ if (
   requestSentTemplate &&
   beatmapNotFoundTemplate &&
   openInBrowserCheckbox &&
+  noDmModeCheckbox &&
   settingsStatus
 ) {
   openSettingsButton.addEventListener("click", () => {
@@ -144,6 +172,7 @@ if (
           requestSent: requestSentTemplate.value,
           beatmapNotFound: beatmapNotFoundTemplate.value,
           openInBrowser: openInBrowserCheckbox.checked,
+          noDmMode: noDmModeCheckbox.checked,
         }),
       });
       const data = await readSettingsResponse(response);
