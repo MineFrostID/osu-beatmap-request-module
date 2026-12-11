@@ -29,6 +29,9 @@ A. [Streamer.bot](https://streamer.bot/)
 
 1. Download .exe file from [Release](https://github.com/MineFrostID/osu-beatmap-request-module/releases/latest)
 2. Open it
+3. Keep the .exe in a folder your Windows user can write to. The app checks for stable releases at startup and installs a newer version automatically, then restarts.
+
+Automatic updates require the GitHub release to contain exactly one uploaded .zip with the app .exe at the ZIP root. Download and verification failures leave the current executable untouched. If replacement fails, the updater attempts to restore its backup and preserves it if rollback also fails.
 
 ## Streamer.bot Config
 
