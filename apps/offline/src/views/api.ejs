@@ -18,7 +18,8 @@
           <h2>Legacy API Password</h2>
 
           <p class="description">
-            Enter your Legacy API password to allow beatmap requests.
+            osu! OAuth is connected. Enter your Legacy API password to enable
+            chat messages, or continue in No-DM Mode.
           </p>
 
           <p class="description">
@@ -41,6 +42,10 @@
               required
             />
             <button type="submit">Submit</button>
+          </form>
+
+          <form class="no-dm-mode-form" action="/no-dm-mode" method="post">
+            <button type="submit">Use bot without sending DM</button>
           </form>
         </div>
       </section>

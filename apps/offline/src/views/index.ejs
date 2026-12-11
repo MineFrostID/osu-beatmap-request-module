@@ -11,6 +11,8 @@
   <body
     class="dashboard-page"
     data-open-in-browser="<%= openInBrowser %>"
+    data-no-dm-mode="<%= noDmMode %>"
+    data-bancho-connected="<%= banchoConnected %>"
   >
     <svg
       class="icon-definitions"
@@ -66,7 +68,7 @@
         >
           <form class="settings-form" id="settings-form">
             <div class="settings-dialog-header">
-              <h2 id="settings-title">Response message settings</h2>
+              <h2 id="settings-title">Settings</h2>
               <button
                 class="settings-dialog-close"
                 id="close-settings"
@@ -77,8 +79,9 @@
               </button>
             </div>
             <p class="settings-intro">
-              These messages customize the response data only. Console output
-              remains unchanged. Leave a field empty to use its default.
+              Customize response messages and dashboard behavior. Console
+              output remains unchanged. Leave a message empty to use its
+              default.
             </p>
 
             <label class="settings-field" for="request-sent-template">
@@ -112,6 +115,26 @@
               <span>Open in Browser</span>
             </label>
 
+            <label class="settings-checkbox-field" for="no-dm-mode">
+              <input
+                id="no-dm-mode"
+                name="noDmMode"
+                type="checkbox"
+                <%= noDmMode ? "checked" : "" %>
+                <%= banchoConnected ? "" : "disabled" %>
+              />
+              <span>No-DM Mode</span>
+            </label>
+            <p class="settings-help">
+              <% if (banchoConnected) { %>
+              When enabled, requests still fetch beatmap data but do not send
+              messages to osu! chat.
+              <% } else { %>
+              Bancho.js is disconnected, so No-DM Mode is required. Use the
+              dashboard’s Bancho.js login button to enable chat messages.
+              <% } %>
+            </p>
+
             <p class="settings-help">
               Available variables: %username%, %requester%, %beatmap_id%,
               %beatmapset_id%, %mods%, %artist%, %artist_unicode%, %title%,
@@ -144,14 +167,32 @@
         <div class="content">
           <h2>Dashboard</h2>
           <h3 class="welcome">
-            Welcome, <span id="usernameLogin"></span>
+            Welcome, <b><span id="usernameLogin"></span></b>
           </h3>
 
-          <p class="description">
-            You are successfully logged in and the request module is ready.
+          <% if (noDmMode) { %>
+          <p class="description" id="dashboard-mode-description">
+            No-DM Mode is enabled. Requests return beatmap data and appear in
+            history, but no messages are sent to osu! chat.
           </p>
-
-          <p class="status">✔ Connected to osu! account</p>
+          <p class="status" id="dashboard-mode-status">✔ No-DM Mode active</p>
+          <% } else { %>
+          <p class="description" id="dashboard-mode-description">
+            <% if (banchoConnected) { %>
+            You are successfully logged in and the request module is ready.
+            <% } else { %>
+            osu! OAuth is connected. Connect Bancho.js to send chat messages.
+            <% } %>
+          </p>
+          <p class="status" id="dashboard-mode-status">
+            ✔ <%= banchoConnected ? "Connected to Bancho.js" : "Bancho.js is not connected" %>
+          </p>
+          <% } %>
+          <% if (!banchoConnected) { %>
+          <a class="button-link bancho-login-link" href="/bancho-login">
+            Log in to Bancho.js
+          </a>
+          <% } %>
         </div>
 
         <section class="history-section" aria-labelledby="history-heading">

@@ -45,6 +45,10 @@ The request-sent template supports `%username%`, `%requester%`, `%beatmap_id%`, 
 
 The **Open in Browser** setting controls where request-history cards open. It is off by default, which opens beatmaps in osu! via `osu://`; turn it on to open the osu! website instead.
 
+### No-DM Mode
+
+After completing osu! OAuth, choose **Use bot without sending DM** on the Legacy API password screen to open the dashboard without connecting Bancho.js. You can also enable **No-DM Mode** in dashboard settings to suppress chat messages while keeping Bancho.js connected. Requests still use osu! OAuth to fetch beatmap data and appear in request history. Use **Log in to Bancho.js** on the dashboard to enter the Legacy API password later.
+
 ## How to use (For Streamer)
 
 A. osu! request module app

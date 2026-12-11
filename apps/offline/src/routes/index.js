@@ -11,9 +11,12 @@ const {
   webCheck,
   getResponseMessages,
   getOpenInBrowser,
+  getNoDmMode,
   loadSettings,
   openBrowser,
   saveDashboardSettings,
+  saveNoDmMode,
+  enableDashboardAccessMode,
 } = require("../controllers/settings");
 const {
   DEFAULT_RESPONSE_MESSAGES,
@@ -36,9 +39,13 @@ const formatBeatmapLength = (seconds) => {
 const formatMetric = (value) =>
   Number.isFinite(value) ? String(value) : "—";
 
+const getEffectiveNoDmMode = () => getNoDmMode() || !isLoggedIn();
+
 router.get("/", (req, res) => {
   const status = webCheck();
   if (status === 0) {
+    const banchoConnected = isLoggedIn();
+    const noDmMode = getNoDmMode() || !banchoConnected;
     const history = readRequestHistory().map((request) => ({
       ...request,
       displayDateTime: formatRequestDateTime(request.requestedAt),
@@ -55,6 +62,8 @@ router.get("/", (req, res) => {
     return res.render("index", {
       history,
       openInBrowser: getOpenInBrowser(),
+      noDmMode,
+      banchoConnected,
     });
   }
   if (status === 1) return res.render("api");
@@ -87,7 +96,31 @@ router.get("/status", (req, res) => {
   return res.json({
     status: "online",
     loggedIn: isLoggedIn(),
+    noDmMode: getEffectiveNoDmMode(),
   });
+});
+
+router.post("/no-dm-mode", (req, res) => {
+  if (webCheck() !== 1) {
+    return res.redirect("/");
+  }
+
+  try {
+    saveNoDmMode(true);
+    enableDashboardAccessMode();
+    res.redirect("/");
+  } catch (error) {
+    cWarn("Failed to enable No-DM Mode:", error.message || error);
+    res.status(500).send("Could not enable No-DM Mode.");
+  }
+});
+
+router.get("/bancho-login", (req, res) => {
+  if (!loadSettings().oauth_code) {
+    return res.redirect("/");
+  }
+
+  res.render("api");
 });
 
 router.get("/login", async (req, res) => {
@@ -120,7 +153,9 @@ router.get("/loginInfo", (req, res) => {
   res.json({
     username: setting.oauth_code?.username || null,
     hasLegacy: !!setting.legacy_api_key,
-    loggedIn: true,
+    loggedIn: isLoggedIn(),
+    noDmMode: getEffectiveNoDmMode(),
+    banchoConnected: isLoggedIn(),
   });
 });
 
@@ -130,18 +165,25 @@ router.get("/settings/response-messages", (req, res) => {
     templates: getResponseMessages(),
     defaults: DEFAULT_RESPONSE_MESSAGES,
     openInBrowser: getOpenInBrowser(),
+    noDmMode: getEffectiveNoDmMode(),
   });
 });
 
 router.put("/settings/response-messages", (req, res) => {
-  const { requestSent, beatmapNotFound, openInBrowser } = req.body || {};
+  const {
+    requestSent,
+    beatmapNotFound,
+    openInBrowser,
+    noDmMode,
+  } = req.body || {};
   if (
     typeof requestSent !== "string" ||
     typeof beatmapNotFound !== "string" ||
-    typeof openInBrowser !== "boolean"
+    typeof openInBrowser !== "boolean" ||
+    typeof noDmMode !== "boolean"
   ) {
     return res.status(400).json({
-      error: "Provide text templates and a boolean browser preference.",
+      error: "Provide text templates and boolean dashboard preferences.",
     });
   }
 
@@ -158,13 +200,15 @@ router.put("/settings/response-messages", (req, res) => {
     requestSent: requestSent.trim() ? requestSent : "",
     beatmapNotFound: beatmapNotFound.trim() ? beatmapNotFound : "",
   };
+  const effectiveNoDmMode = noDmMode || !isLoggedIn();
 
   try {
-    saveDashboardSettings(templates, openInBrowser);
+    saveDashboardSettings(templates, openInBrowser, effectiveNoDmMode);
     res.json({
       templates,
       defaults: DEFAULT_RESPONSE_MESSAGES,
       openInBrowser,
+      noDmMode: effectiveNoDmMode,
     });
   } catch (error) {
     cWarn("Failed to save response message settings:", error.message || error);
@@ -175,20 +219,28 @@ router.put("/settings/response-messages", (req, res) => {
 });
 
 router.get("/request/:id", async (req, res) => {
-  if (!isLoggedIn()) {
+  const settings = loadSettings();
+  if (!settings.oauth_code) {
     res.send("Please login first!");
     return;
   }
-  const data = await sendRequest(req.params.id, "Anonymous");
+  const noDmMode = getEffectiveNoDmMode();
+  const data = await sendRequest(req.params.id, "Anonymous", {
+    sendToChat: !noDmMode,
+  });
   res.send(data);
 });
 
 router.get("/request/:id/:name", async (req, res) => {
-  if (!isLoggedIn()) {
+  const settings = loadSettings();
+  if (!settings.oauth_code) {
     res.send("Please login first!");
     return;
   }
-  const data = await sendRequest(req.params.id, req.params.name);
+  const noDmMode = getEffectiveNoDmMode();
+  const data = await sendRequest(req.params.id, req.params.name, {
+    sendToChat: !noDmMode,
+  });
   res.send(data);
 });
 
