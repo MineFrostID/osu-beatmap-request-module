@@ -11,14 +11,38 @@ param(
 $ErrorActionPreference = "Stop"
 $stagedPath = Join-Path $UpdateDirectory $ExecutableName
 $backupPath = Join-Path $UpdateDirectory "previous.exe"
+$statusMessage = "Update helper started; waiting for the current process to exit."
 $oldExecutableMoved = $false
 $preserveUpdateDirectory = $false
+$parentProcessExited = $false
 
 try {
-  try {
-    Wait-Process -Id $ParentProcessId -ErrorAction SilentlyContinue
-  } catch {
+  [System.IO.File]::WriteAllText(
+    $ErrorLogPath,
+    $statusMessage,
+    [System.Text.Encoding]::UTF8
+  )
+
+  $parentProcess = Get-Process `
+    -Id $ParentProcessId `
+    -ErrorAction SilentlyContinue
+  if ($parentProcess) {
+    try {
+      if (-not $parentProcess.WaitForExit(30000)) {
+        throw "The current app process did not exit within 30 seconds."
+      }
+    } finally {
+      $parentProcess.Dispose()
+    }
   }
+  $parentProcessExited = $true
+
+  $statusMessage = "Current process exited; validating and extracting the release ZIP."
+  [System.IO.File]::WriteAllText(
+    $ErrorLogPath,
+    $statusMessage,
+    [System.Text.Encoding]::UTF8
+  )
 
   Add-Type -AssemblyName System.IO.Compression
   Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -60,6 +84,13 @@ try {
   $oldExecutableMoved = $true
   Move-Item -LiteralPath $stagedPath -Destination $ExecutablePath
 
+  $statusMessage = "Starting the updated executable and checking startup."
+  [System.IO.File]::WriteAllText(
+    $ErrorLogPath,
+    $statusMessage,
+    [System.Text.Encoding]::UTF8
+  )
+
   $newProcess = Start-Process `
     -FilePath $ExecutablePath `
     -WorkingDirectory $WorkingDirectory `
@@ -75,6 +106,7 @@ try {
   } catch {
     Write-Warning "Could not remove the previous executable backup: $_"
   }
+  Remove-Item -LiteralPath $ErrorLogPath -Force -ErrorAction SilentlyContinue
   Write-Output "Update installed successfully."
 } catch {
   $updateError = $_
@@ -112,6 +144,7 @@ try {
 
   if (
     -not $preserveUpdateDirectory -and
+    $parentProcessExited -and
     (Test-Path -LiteralPath $ExecutablePath -PathType Leaf)
   ) {
     try {
