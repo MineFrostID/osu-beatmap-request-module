@@ -5,12 +5,22 @@ const {
   getUsers,
   isLoggedIn,
 } = require("../services/banchoService");
+const { getResponseMessages } = require("./settings");
 const {
   historyRequest,
   successTemplate,
   notFoundTemplate,
 } = require("../utils/templateHelper");
+const {
+  formatRequestDateTime,
+  saveRequestHistory,
+} = require("../services/requestHistoryService");
+const { publishRequestEvent } = require("../services/requestEventService");
 const { cWarn, cLog } = require("../utils/consoleHelper.js");
+const {
+  DEFAULT_RESPONSE_MESSAGES,
+  renderResponseMessage,
+} = require("../utils/responseMessageTemplate");
 
 const MODS = new Set([
   "EZ",
@@ -29,9 +39,9 @@ const MODS = new Set([
   "V2",
 ]);
 
-const sendRequest = async (input, username) => {
+const sendRequest = async (input, username, { sendToChat = true } = {}) => {
   try {
-    if (!isLoggedIn()) {
+    if (sendToChat && !isLoggedIn()) {
       cWarn("BanchoJS not connected. Please login first.");
       const response = {
         status: "error",
@@ -104,11 +114,19 @@ const sendRequest = async (input, username) => {
     }
 
     if (!data || data.error) {
-      const message = "Beatmap not found, please try another one.";
-      notFoundTemplate(message);
+      notFoundTemplate(DEFAULT_RESPONSE_MESSAGES.beatmapNotFound);
       const response = {
-        status: "success",
-        message: message,
+        status: "notfound",
+        message: renderResponseMessage(
+          getResponseMessages().beatmapNotFound,
+          DEFAULT_RESPONSE_MESSAGES.beatmapNotFound,
+          {
+            username,
+            requester: username,
+            beatmap_id: beatmapId,
+            mods: reqMods,
+          },
+        ),
       };
       return response;
     }
@@ -121,29 +139,82 @@ const sendRequest = async (input, username) => {
       const detail = `${artist} - ${title}`;
       const respond = `${mapUrl} ${detail}`;
       const message = `[${respond}]`;
-      const respondMessage = `Request send: [${reqMods}] ${artist} - ${title} (${mapUrl})`;
-
-      const client = getClient();
-      const users = getUsers();
-      if (!client || !users) {
-        cLog("BanchoJS client not ready.");
-        const response = {
-          status: "error",
-          message: "BanchoJS not connected. Please login first.",
-        };
-        return response;
-      }
-
-      const banchoMessage = new banchojs.OutgoingBanchoMessage(
-        client,
-        users,
-        `${username} => [${reqMods}] ${message}`,
+      const responseMessages = getResponseMessages();
+      const respondMessage = renderResponseMessage(
+        responseMessages.requestSent,
+        DEFAULT_RESPONSE_MESSAGES.requestSent,
+        {
+          username,
+          requester: username,
+          beatmap_id: data.id,
+          beatmapset_id: data.beatmapset.id,
+          mods: reqMods,
+          artist,
+          artist_unicode: data.beatmapset.artist_unicode,
+          title,
+          title_unicode: data.beatmapset.title_unicode,
+          mapper,
+          version: data.version,
+          url: mapUrl,
+          star_rating: data.difficulty_rating,
+          length: Number.isFinite(data.total_length)
+            ? `${Math.floor(data.total_length / 60)}:${String(
+                Math.floor(data.total_length % 60),
+              ).padStart(2, "0")}`
+            : "",
+          total_length: data.total_length,
+          bpm: data.bpm,
+          cs: data.cs,
+          hp: data.drain,
+          od: data.accuracy,
+          ar: data.ar,
+        },
       );
-      await banchoMessage.send();
+
+      if (sendToChat) {
+        const client = getClient();
+        const users = getUsers();
+        if (!client || !users) {
+          cLog("BanchoJS client not ready.");
+          const response = {
+            status: "error",
+            message: "BanchoJS not connected. Please login first.",
+          };
+          return response;
+        }
+
+        const banchoMessage = new banchojs.OutgoingBanchoMessage(
+          client,
+          users,
+          `${username} => [${reqMods}] ${message}`,
+        );
+        await banchoMessage.send();
+      }
 
       successTemplate(username, detail, mapper, reqMods, mapUrl);
 
       historyRequest(username, detail, mapper, reqMods, mapUrl);
+      try {
+        const historyEntry = saveRequestHistory({
+          data,
+          requester: username,
+          mods: reqMods,
+          url: mapUrl,
+        });
+        try {
+          publishRequestEvent({
+            ...historyEntry,
+            displayDateTime: formatRequestDateTime(historyEntry.requestedAt),
+          });
+        } catch (error) {
+          cWarn(
+            "Failed to publish live request history:",
+            error?.message || error,
+          );
+        }
+      } catch (error) {
+        cWarn("Failed to save JSON request history:", error?.message || error);
+      }
 
       const response = {
         status: "success",
