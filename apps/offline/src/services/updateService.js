@@ -165,6 +165,8 @@ async function installUpdate(update) {
   }
 
   let updateDirectory;
+  let updateErrorPath;
+  let helperLaunchRequested = false;
   try {
     const asset = update.releaseAsset;
     if (!asset) throw new Error("Update release ZIP details are missing");
@@ -180,7 +182,8 @@ async function installUpdate(update) {
     );
     const zipPath = path.join(updateDirectory, asset.name);
     const helperPath = path.join(updateDirectory, "apply-update.ps1");
-    const updateErrorPath = path.join(
+    const launcherPath = path.join(updateDirectory, "start-update.ps1");
+    updateErrorPath = path.join(
       os.tmpdir(),
       "osu-request-update-error.txt",
     );
@@ -240,6 +243,23 @@ async function installUpdate(update) {
       flag: "wx",
     });
 
+    const launcherSource = fs.readFileSync(
+      path.join(__dirname, "updateLauncher.ps1"),
+      "utf8",
+    );
+    await fsPromises.writeFile(launcherPath, launcherSource, {
+      encoding: "utf8",
+      flag: "wx",
+    });
+
+    const startupMarker =
+      "PowerShell updater has not reported that its helper started.";
+    await fsPromises.writeFile(
+      updateErrorPath,
+      startupMarker,
+      { encoding: "utf8" },
+    );
+
     const updater = spawn(
       "powershell.exe",
       [
@@ -248,6 +268,7 @@ async function installUpdate(update) {
         "-ExecutionPolicy",
         "Bypass",
         "-File",
+        launcherPath,
         helperPath,
         zipPath,
         executablePath,
@@ -257,14 +278,39 @@ async function installUpdate(update) {
         updateDirectory,
         updateErrorPath,
       ],
-      { detached: true, stdio: "ignore", windowsHide: true },
+      { stdio: "ignore", windowsHide: true },
     );
 
     await new Promise((resolve, reject) => {
       updater.once("error", reject);
-      updater.once("spawn", resolve);
+      updater.once("exit", (code, signal) => {
+        if (code === 0) {
+          resolve();
+          return;
+        }
+        reject(
+          new Error(
+            `PowerShell launcher exited with ${code === null ? `signal ${signal}` : `code ${code}`}`,
+          ),
+        );
+      });
     });
-    updater.unref();
+    helperLaunchRequested = true;
+
+    const startupDeadline = Date.now() + 10000;
+    let helperStarted = false;
+    while (Date.now() < startupDeadline) {
+      const status = await fsPromises.readFile(updateErrorPath, "utf8");
+      if (status !== startupMarker) {
+        helperStarted = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    if (!helperStarted) {
+      throw new Error("PowerShell helper did not report startup within 10 seconds.");
+    }
 
     cUpdate("Update verified and staged. Restarting to apply it.");
     return true;
@@ -273,7 +319,22 @@ async function installUpdate(update) {
       error instanceof Error ? error.message : String(error);
     cWarn(`Could not install update: ${errorMessage}`);
 
-    if (updateDirectory) {
+    if (updateErrorPath) {
+      try {
+        await fsPromises.writeFile(
+          updateErrorPath,
+          `Update launcher failed: ${errorMessage}`,
+          { encoding: "utf8" },
+        );
+      } catch (logError) {
+        cWarn(
+          "Could not write updater diagnostics:",
+          logError instanceof Error ? logError.message : logError,
+        );
+      }
+    }
+
+    if (updateDirectory && !helperLaunchRequested) {
       try {
         await fsPromises.rm(updateDirectory, { recursive: true, force: true });
       } catch (cleanupError) {
